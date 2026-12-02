@@ -47,6 +47,7 @@ mortgage-tasks/
 ├── rules_cascades.py          ← script: graph → rules/cascades.json (walkthroughs, chains)
 ├── rules_map.py               ← script: graph + cascades → docs/rules_map.html
 ├── rules_map_docs.py          ← script: graph → docs/RULES_MAP.md (Mermaid + per-task tables)
+├── process_map.py             ← script: graph + task XMLs → docs/process_map.html (simple process map)
 └── rules/
     ├── exports/               ← raw Encompass rule exports (never hand-edit)
     ├── by_event/              ← generated: one importable XML per rule, grouped by event
@@ -271,6 +272,7 @@ python rules_graph.py            # → rules/graph.json
 python rules_cascades.py         # → rules/cascades.json
 python rules_map.py              # → docs/rules_map.html (staff-facing interactive map)
 python rules_map_docs.py         # → docs/RULES_MAP.md
+python process_map.py            # → docs/process_map.html (simple staff process map)
 ```
 
 | Output | Purpose |
@@ -282,12 +284,13 @@ python rules_map_docs.py         # → docs/RULES_MAP.md
 | `rules/graph.json` / `rules/cascades.json` | Interaction graph and traced walkthroughs behind the map |
 | `docs/rules_map.html` | Interactive map for operations staff (linked from `roadmap.html`); edit `docs/rules_map_template.html`, not the output |
 | `docs/RULES_MAP.md` | GitHub-rendered stage/timer diagrams and per-task "how it is driven" tables |
+| `docs/process_map.html` | Simple staff-facing process map: stage → task → how it starts / checklist / what happens next (linked from `roadmap.html`); edit `docs/process_map_template.html`, not the output |
 
 Hand-maintained inputs to the map: `rules/field_labels.csv` (field id → plain-English label)
 and `rules/annotations.json` (milestone → stage, notification/service labels, walkthrough scenarios).
 
 Generated files are overwritten on each run; never hand-edit them or `rules/exports/`.
-New export: drop it in `rules/exports/` (must be UTF-8), run all six scripts in the order above, review the crossref.
+New export: drop it in `rules/exports/` (must be UTF-8), run all seven scripts in the order above, review the crossref.
 **Before renaming a task or subtask `type`, check `rules/rules.json` / `docs/RULES_CROSSREF.md`.**
 
 ---

@@ -1,0 +1,525 @@
+<title>Loan Process Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Archivo:wght@600;700;800&display=swap">
+<style>
+  /* Layout: stage rail across the top, task list on the left, the chosen task's
+     three-step story (starts → checklist → next) on the right. */
+  :root {
+    --ground:   #EEF1F3;
+    --surface:  #FFFFFF;
+    --sunk:     #F5F7F8;
+    --rule:     #D3DADF;
+    --ink:      #16212B;
+    --ink-2:    #4B5A67;
+    --ink-3:    #677684;
+    --accent:   #1F5F66;   /* deep teal, shared with the rules map */
+    --accent-2: #D7EAEB;
+    --auto:     #2F6B3A;   /* starts automatically */
+    --auto-bg:  #E0EFE2;
+    --follow:   #8A5A12;   /* follows another task */
+    --follow-bg:#F6EAD5;
+    --manual:   #5B4C8A;   /* started by a person */
+    --manual-bg:#E9E5F5;
+    --shadow:   0 1px 2px rgba(22,33,43,.06), 0 10px 28px -16px rgba(22,33,43,.28);
+    --display: "Archivo", "Segoe UI", system-ui, sans-serif;
+    --body: "Public Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#0E1419; --surface:#161E25; --sunk:#1C262F; --rule:#2D3B47;
+      --ink:#E4EAF0; --ink-2:#A9B6C2; --ink-3:#8C9BA9;
+      --accent:#6CC3C9; --accent-2:#14363A;
+      --auto:#8FD19B; --auto-bg:#1A3320; --follow:#E7B566; --follow-bg:#3A2C14;
+      --manual:#B9A9F0; --manual-bg:#2A2342;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px -16px rgba(0,0,0,.8);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#0E1419; --surface:#161E25; --sunk:#1C262F; --rule:#2D3B47;
+    --ink:#E4EAF0; --ink-2:#A9B6C2; --ink-3:#8C9BA9;
+    --accent:#6CC3C9; --accent-2:#14363A;
+    --auto:#8FD19B; --auto-bg:#1A3320; --follow:#E7B566; --follow-bg:#3A2C14;
+    --manual:#B9A9F0; --manual-bg:#2A2342;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px -16px rgba(0,0,0,.8);
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font: 15px/1.55 var(--body);
+  }
+  .wrap {
+    max-width: 1240px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+  a { color: var(--accent); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  /* ---- header ---- */
+  .top { background: var(--surface); border-bottom: 1px solid var(--rule); }
+  .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-block: 18px; }
+  .brand { flex: 1 1 320px; min-width: 0; }
+  .brand h1 { font-size: 1.6rem; font-weight: 800; }
+  .brand p { margin: 2px 0 0; color: var(--ink-2); }
+  .search { position: relative; flex: 0 1 360px; min-width: 0; width: 100%; }
+  .search input {
+    width: 100%; padding: 10px 12px 10px 36px; border-radius: 10px;
+    border: 1px solid var(--rule); background: var(--sunk); color: var(--ink); font: inherit;
+  }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
+  .results {
+    position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px);
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
+    box-shadow: var(--shadow); max-height: 360px; overflow-y: auto; padding: 6px;
+  }
+  .results button {
+    display: block; width: 100%; text-align: left; border: 0; background: none;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  }
+  .results button:hover, .results button.on { background: var(--accent-2); }
+  .results small { display: block; color: var(--ink-3); }
+  .results .none { padding: 10px; color: var(--ink-3); }
+  .alt-link { font-size: .88rem; white-space: nowrap; }
+
+  /* ---- how to use ---- */
+  .how { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-block: 14px 4px; margin: 0; list-style: none; color: var(--ink-2); font-size: .92rem; }
+  .how li { display: flex; gap: 8px; align-items: baseline; }
+  .how b { font-family: var(--display); color: var(--accent); }
+
+  /* ---- stage rail ---- */
+  .rail-scroll { overflow-x: auto; padding-block: 12px 6px; scrollbar-width: thin; }
+  .rail { display: flex; gap: 0; list-style: none; margin: 0; padding: 0; min-width: 880px; }
+  .rail li { flex: 1 1 0; min-width: 0; }
+  .stage-btn {
+    position: relative; width: 100%; height: 100%; text-align: left; cursor: pointer;
+    border: 0; background: var(--surface); padding: 10px 14px 10px 26px;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+    margin-right: -10px; transition: background .15s;
+  }
+  .rail li:first-child .stage-btn { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); padding-left: 14px; border-radius: 10px 0 0 10px; }
+  .stage-btn:hover { background: var(--accent-2); }
+  .stage-btn[aria-current="step"] { background: var(--accent); color: var(--surface); }
+  .stage-btn .num { font-family: var(--display); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+  .stage-btn .nm { display: block; font-family: var(--display); font-weight: 700; font-size: 1rem; line-height: 1.2; }
+  .stage-btn .ct { display: block; font-size: .8rem; opacity: .8; }
+
+  /* ---- stage intro ---- */
+  .intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-block: 18px 10px; }
+  .intro h2 { font-size: 1.45rem; }
+  .intro p { margin: 0; color: var(--ink-2); flex: 1 1 300px; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .82rem; color: var(--ink-3); }
+  .chip { border: 1px solid var(--rule); border-radius: 999px; padding: 1px 9px; background: var(--surface); color: var(--ink-2); }
+
+  /* ---- split ---- */
+  .split { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; padding-block: 4px 40px; align-items: start; }
+  @media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+
+  .group h3 { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 14px 0 8px; font-family: var(--body); font-weight: 700; }
+  .group:first-child h3 { margin-top: 0; }
+  .cards { display: grid; gap: 8px; }
+  .card {
+    display: grid; gap: 4px; text-align: left; width: 100%; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset, var(--shadow); }
+  .card .t { font-weight: 700; font-size: 1rem; }
+  .card .m { font-size: .84rem; color: var(--ink-3); }
+  .badge { justify-self: start; white-space: nowrap; font-size: .74rem; font-weight: 600; border-radius: 999px; padding: 1px 9px; }
+  .b-kickoff { background: var(--auto-bg); color: var(--auto); }
+  .b-followon { background: var(--follow-bg); color: var(--follow); }
+  .b-manual { background: var(--manual-bg); color: var(--manual); }
+  .empty { color: var(--ink-3); background: var(--surface); border: 1px dashed var(--rule); border-radius: 12px; padding: 16px; }
+
+  /* ---- detail ---- */
+  .detail { background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 24px 18px; min-width: 0; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+  @media (max-width: 860px) { .detail { position: static; max-height: none; } }
+  .d-head .crumb { font-size: .82rem; color: var(--ink-3); }
+  .d-head h2 { font-size: 1.7rem; margin: 2px 0 6px; }
+  .d-head p { margin: 0 0 10px; color: var(--ink-2); max-width: 65ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 6px; font-size: .9rem; }
+  .facts div { display: flex; gap: 6px; }
+  .facts dt { color: var(--ink-3); }
+  .facts dd { margin: 0; font-weight: 600; }
+
+  .flow { list-style: none; margin: 18px 0 0; padding: 0; }
+  .step { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding-bottom: 22px; }
+  .step::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: 0; width: 2px; background: var(--rule); }
+  .step:last-child::before { display: none; }
+  .step .dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; background: var(--accent); color: var(--surface); }
+  .step h3 { font-size: 1.12rem; margin: 5px 0 8px; }
+  .step .lede { margin: 0 0 8px; color: var(--ink-2); }
+
+  .whens { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .whens li { background: var(--sunk); border-radius: 10px; padding: 8px 12px; }
+  .who { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); margin-right: 6px; }
+  .cond { font-size: .84rem; color: var(--ink-3); margin-top: 6px; }
+  .cond b { color: var(--ink-2); font-weight: 600; }
+  details.cond summary { cursor: pointer; }
+  .cond code { font: .8rem/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  .orblock + .orblock { margin-top: 10px; }
+  .or { font-size: .78rem; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; margin: 8px 0 4px; }
+
+  .link-btn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+  .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .checklist li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--sunk); }
+  .box { width: 18px; height: 18px; border: 2px solid var(--accent); border-radius: 4px; margin-top: 3px; }
+  .box.opt { border-style: dashed; border-color: var(--ink-3); }
+  .box.info { border-radius: 50%; border-color: var(--ink-3); }
+  .checklist .nm { font-weight: 600; }
+  .checklist .ds { color: var(--ink-2); font-size: .9rem; }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 0 8px; margin-left: 6px; background: var(--accent-2); color: var(--accent); vertical-align: 1px; }
+  .sub-h { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 12px 0 6px; }
+  .sub-h:first-child { margin-top: 0; }
+  .auto-note { font-size: .84rem; color: var(--ink-3); margin-top: 4px; }
+
+  .nexts { display: grid; gap: 10px; }
+  .ngroup { border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; }
+  .ngroup > .w { font-weight: 600; margin-bottom: 6px; }
+  .ngroup ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .ngroup li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: .92rem; }
+  @media (max-width: 520px) { .ngroup li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+  .eff { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+  .eff.task { color: var(--accent); }
+  .more { margin-top: 6px; }
+
+  .d-nav { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 4px; flex-wrap: wrap; }
+  .d-nav button { border: 1px solid var(--rule); background: var(--sunk); border-radius: 8px; padding: 6px 12px; cursor: pointer; max-width: 100%; }
+  .d-nav button:hover { border-color: var(--accent); }
+  .d-nav button[disabled] { opacity: .4; cursor: default; }
+
+  .placeholder { color: var(--ink-2); }
+  .placeholder h2 { font-size: 1.3rem; margin-bottom: 8px; }
+  .legend { display: grid; gap: 8px; margin-top: 14px; }
+  .legend div { display: flex; gap: 10px; align-items: baseline; }
+
+  footer { color: var(--ink-3); font-size: .82rem; padding-block: 0 28px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>Loan Process Map</h1>
+      <p>Every task in the loan workflow, stage by stage: how it starts, what to do, and what happens next.</p>
+    </div>
+    <div class="search" role="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <label for="q" class="sr" hidden>Find a task</label>
+      <input id="q" type="search" placeholder="Find a task or checklist item…" autocomplete="off" aria-label="Find a task or checklist item">
+      <div class="results" id="results" hidden></div>
+    </div>
+    <a class="alt-link" href="rules_map.html">Detailed rules explorer &rarr;</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <ol class="how">
+    <li><b>1</b> Pick a stage of the loan</li>
+    <li><b>2</b> Pick a task</li>
+    <li><b>3</b> Read how it starts, what to check, and where it leads</li>
+  </ol>
+  <nav class="rail-scroll" aria-label="Loan stages"><ol class="rail" id="rail"></ol></nav>
+  <section class="intro" id="intro"></section>
+  <div class="split">
+    <div id="list" aria-label="Tasks in this stage"></div>
+    <article class="detail" id="detail" tabindex="-1" aria-live="polite"></article>
+  </div>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = __DATA__;
+
+const EFF = {
+  "task:create": "Opens task", "task:complete": "Closes task",
+  "subtask:create": "Adds step", "subtask:complete": "Ticks step",
+  "notification:send": "Notification", "role:assign": "Assigns",
+  "document:sendrequest": "Doc request", "field:update": "Updates field",
+  "enhancedcondition:create": "Adds condition", "enhancedcondition:updatetracking": "Condition",
+  "timer:start": "Starts timer", "timer:cancel": "Stops timer",
+  "order:create": "Places order", "folder:move": "Moves folder", "disclosure:send": "Disclosure"
+};
+const KIND = {
+  kickoff:  { label: "Starts automatically", group: "Start automatically", hint: "Encompass opens these when the loan reaches a milestone, a field changes or a document arrives." },
+  followon: { label: "Follows another task", group: "Follow another task", hint: "Opened when work on an earlier task is finished." },
+  manual:   { label: "Added by a person", group: "Added by a person when needed", hint: "No rule opens these; staff add them to the loan." }
+};
+
+const tasks = DATA.tasks;
+const byId = Object.fromEntries(tasks.map(t => [t.id, t]));
+const stageOf = Object.fromEntries(DATA.stages.map(s => [s.id, s]));
+const slug = id => id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const bySlug = Object.fromEntries(tasks.map(t => [slug(t.id), t]));
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let curStage = DATA.stages[0].id;
+let curTask = null;
+
+function tasksIn(stage) { return tasks.filter(t => t.stage === stage); }
+
+/* ---- stage rail ---- */
+function renderRail() {
+  $("#rail").innerHTML = DATA.stages.map((s, i) => {
+    const n = tasksIn(s.id).length;
+    return `<li><button class="stage-btn" data-stage="${s.id}" ${s.id === curStage ? 'aria-current="step"' : ""}>
+      <span class="num">Stage ${i + 1}</span><span class="nm">${esc(s.label)}</span>
+      <span class="ct">${n} task${n === 1 ? "" : "s"}</span></button></li>`;
+  }).join("");
+  const on = $("#rail [aria-current]");
+  const sc = $(".rail-scroll");
+  if (on && sc) sc.scrollLeft = Math.max(0, on.parentElement.offsetLeft - 16);
+}
+$("#rail").addEventListener("click", e => {
+  const b = e.target.closest("[data-stage]");
+  if (b) { selectStage(b.dataset.stage, true); }
+});
+
+/* ---- stage intro + list ---- */
+function renderStage() {
+  const s = stageOf[curStage];
+  $("#intro").innerHTML = `<h2>${esc(s.label)}</h2><p>${esc(s.blurb)}</p>` +
+    (s.ms.length ? `<div class="chips">Milestones: ${s.ms.map(m => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : "");
+  const list = tasksIn(curStage);
+  if (!list.length) {
+    $("#list").innerHTML = `<p class="empty">No tasks are built for this stage yet.</p>`;
+    return;
+  }
+  const html = ["kickoff", "followon", "manual"].map(k => {
+    const ts = list.filter(t => t.kind === k);
+    if (!ts.length) return "";
+    return `<section class="group"><h3 title="${esc(KIND[k].hint)}">${KIND[k].group} · ${ts.length}</h3><div class="cards">` +
+      ts.map(cardHtml).join("") + `</div></section>`;
+  }).join("");
+  $("#list").innerHTML = html;
+}
+function cardHtml(t) {
+  const always = t.subs.filter(s => s.always && !s.info).length;
+  const opt = t.subs.filter(s => !s.always && !s.info).length;
+  const meta = [t.role, !t.subs.length ? "No checklist" : always ? `${always} step${always === 1 ? "" : "s"}${opt ? ` + ${opt} if needed` : ""}` : `${opt} step${opt === 1 ? "" : "s"}, added as needed`].filter(Boolean).join(" · ");
+  let badge = `<span class="badge b-${t.kind}">${KIND[t.kind].label}</span>`;
+  if (t.kind === "followon" && t.before.length) {
+    badge = `<span class="badge b-followon">After ${esc(byId[t.before[0]].name)}${t.before.length > 1 ? ` +${t.before.length - 1}` : ""}</span>`;
+  }
+  return `<button class="card" data-task="${esc(t.id)}" ${curTask === t.id ? 'aria-current="true"' : ""}>
+    <span class="t">${esc(t.name)}</span><span class="m">${esc(meta)}</span>${badge}</button>`;
+}
+$("#list").addEventListener("click", e => {
+  const b = e.target.closest("[data-task]");
+  if (b) selectTask(b.dataset.task, true);
+});
+
+/* ---- detail ---- */
+function condHtml(c) {
+  if (!c) return "";
+  if (c.length <= 110) return `<div class="cond"><b>Only if:</b> ${esc(c)}</div>`;
+  return `<details class="cond"><summary><b>Only if</b> certain loan conditions are met (show)</summary><code>${esc(c)}</code></details>`;
+}
+function taskLink(id, label) {
+  const t = byId[id];
+  return t ? `<button class="link-btn" data-goto="${esc(id)}">${esc(label || t.name)}</button>` : esc(label || id);
+}
+function linkify(text, id) {
+  // turn the first mention of a known task name into a link
+  const t = byId[id];
+  if (!t) return esc(text);
+  const i = text.indexOf(t.name);
+  if (i < 0) return esc(text) + ` &middot; ${taskLink(id, "go to " + t.name)}`;
+  return esc(text.slice(0, i)) + taskLink(id, t.name) + esc(text.slice(i + t.name.length));
+}
+const WHO = { milestone_completed: "Milestone", timer_completed: "Timer", field_modified: "Field change", file_attached: "Document", subtask_completed: "Step done", task_completed: "Task done", task_created: "Task opened", loan_created: "New loan" };
+
+function startsHtml(t) {
+  if (!t.starts.length) {
+    return `<p class="lede">No automation opens this task. A person adds it to the loan when it is needed.</p>`;
+  }
+  const blocks = t.starts.map((s, i) => {
+    const lis = s.when.map(w => `<li><span class="who">${WHO[w.ev] || "Automatic"}</span>${w.from ? linkify(w.text, w.from) : esc(w.text)}</li>`).join("");
+    return `<div class="orblock">${i ? `<div class="or">or</div>` : ""}<ul class="whens">${lis}</ul>${condHtml(s.cond)}</div>`;
+  }).join("");
+  const intro = t.starts.length === 1 && t.starts[0].when.length === 1 ? "Encompass opens this task when:" : "Encompass opens this task when any of these happen:";
+  return `<p class="lede">${intro}</p>${blocks}`;
+}
+
+function autoNotes(list, verb) {
+  if (!list.length) return "";
+  const seen = new Set();
+  const items = list.filter(a => { const k = a.text; if (seen.has(k)) return false; seen.add(k); return true; });
+  const shown = items.slice(0, 3).map(a => a.from ? linkify(a.text, a.from) : esc(a.text)).join("; ");
+  return `<div class="auto-note">${verb} when ${shown}${items.length > 3 ? ` (and ${items.length - 3} more)` : ""}.</div>`;
+}
+function subHtml(s) {
+  const cls = s.info ? "info" : (s.always ? "" : "opt");
+  return `<li><span class="box ${cls}" aria-hidden="true"></span><div>
+    <div class="nm">${esc(s.name)}${s.info ? '<span class="tag">For reference</span>' : ""}</div>
+    ${s.desc ? `<div class="ds">${esc(s.desc)}</div>` : ""}
+    ${autoNotes(s.added, "Added automatically")}${autoNotes(s.ticked, "Ticked off automatically")}
+  </div></li>`;
+}
+function checklistHtml(t) {
+  if (!t.subs.length) return `<p class="lede">This task has no checklist items. Complete the task itself when the work is done.</p>`;
+  const always = t.subs.filter(s => s.always && !s.info);
+  const opt = t.subs.filter(s => !s.always && !s.info);
+  const info = t.subs.filter(s => s.info);
+  let h = "";
+  if (always.length) h += `<div class="sub-h">Always on the list · ${always.length}</div><ul class="checklist">${always.map(subHtml).join("")}</ul>`;
+  if (opt.length) h += `<div class="sub-h">Only when the loan needs it · ${opt.length}</div><ul class="checklist">${opt.map(subHtml).join("")}</ul>`;
+  if (info.length) h += `<div class="sub-h">For reference · ${info.length}</div><ul class="checklist">${info.map(subHtml).join("")}</ul>`;
+  return h;
+}
+function nextHtml(t) {
+  if (!t.next.length) return `<p class="lede">Nothing automatic happens after this task. The next step is up to the loan team.</p>`;
+  return `<div class="nexts">` + t.next.map((g, gi) => {
+    const items = g.items.map((it, ii) => {
+      const isTask = it.eff === "task:create" || it.eff === "task:complete";
+      const text = it.goto ? linkify(it.text, it.goto) : esc(it.text);
+      return `<li ${ii >= 6 ? `data-more="${gi}" hidden` : ""}><span class="eff ${isTask ? "task" : ""}">${esc(EFF[it.eff] || "Action")}</span><div>${text}${condHtml(it.cond)}</div></li>`;
+    }).join("");
+    const extra = g.items.length > 6 ? `<button class="link-btn more" data-showmore="${gi}">Show ${g.items.length - 6} more</button>` : "";
+    return `<div class="ngroup"><div class="w">${esc(g.when)}</div><ul>${items}</ul>${extra}</div>`;
+  }).join("") + `</div>`;
+}
+
+function renderDetail() {
+  const d = $("#detail");
+  const t = byId[curTask];
+  if (!t) {
+    const s = stageOf[curStage];
+    d.innerHTML = `<div class="placeholder"><h2>Choose a task</h2>
+      <p>Pick any task on the left to see how it starts, what is on its checklist and what happens when it is done.</p>
+      <div class="legend">
+        <div><span class="badge b-kickoff">Starts automatically</span><span>${KIND.kickoff.hint}</span></div>
+        <div><span class="badge b-followon">Follows another task</span><span>${KIND.followon.hint}</span></div>
+        <div><span class="badge b-manual">Added by a person</span><span>${KIND.manual.hint}</span></div>
+      </div></div>`;
+    return;
+  }
+  const list = tasksIn(t.stage);
+  const ordered = ["kickoff", "followon", "manual"].flatMap(k => list.filter(x => x.kind === k));
+  const i = ordered.findIndex(x => x.id === t.id);
+  const prev = ordered[i - 1], next = ordered[i + 1];
+  const facts = [
+    t.role && `<div><dt>Done by</dt><dd>${esc(t.role)}</dd></div>`,
+    t.dur && `<div><dt>Expected time</dt><dd>${esc(t.dur)}</dd></div>`,
+    `<div><dt>Checklist</dt><dd>${t.subs.length} item${t.subs.length === 1 ? "" : "s"}</dd></div>`
+  ].filter(Boolean).join("");
+  const leadsTo = t.after.length ? `<p class="lede" style="margin-top:10px">Leads to: ${t.after.map(a => taskLink(a)).join(", ")}</p>` : "";
+  d.innerHTML = `
+    <div class="d-head">
+      <div class="crumb">${esc(stageOf[t.stage]?.label || "")} &rsaquo; <span class="badge b-${t.kind}">${KIND[t.kind].label}</span></div>
+      <h2>${esc(t.name)}</h2>
+      ${t.desc ? `<p>${esc(t.desc)}</p>` : ""}
+      <dl class="facts">${facts}</dl>
+    </div>
+    <ol class="flow">
+      <li class="step"><span class="dot">1</span><div><h3>How it starts</h3>${startsHtml(t)}</div></li>
+      <li class="step"><span class="dot">2</span><div><h3>Your checklist</h3>${checklistHtml(t)}</div></li>
+      <li class="step"><span class="dot">3</span><div><h3>What happens next</h3>${nextHtml(t)}${leadsTo}</div></li>
+    </ol>
+    <nav class="d-nav" aria-label="Move between tasks">
+      <button data-goto="${prev ? esc(prev.id) : ""}" ${prev ? "" : "disabled"}>&larr; ${prev ? esc(prev.name) : "Previous"}</button>
+      <button data-goto="${next ? esc(next.id) : ""}" ${next ? "" : "disabled"}>${next ? esc(next.name) : "Next"} &rarr;</button>
+    </nav>`;
+  d.scrollTop = 0;
+}
+$("#detail").addEventListener("click", e => {
+  const g = e.target.closest("[data-goto]");
+  if (g && g.dataset.goto) { selectTask(g.dataset.goto, true, true); return; }
+  const m = e.target.closest("[data-showmore]");
+  if (m) {
+    $("#detail").querySelectorAll(`[data-more="${m.dataset.showmore}"]`).forEach(li => li.hidden = false);
+    m.remove();
+  }
+});
+
+/* ---- selection + routing ---- */
+function selectStage(stage, push) {
+  curStage = stage;
+  if (curTask && byId[curTask]?.stage !== stage) curTask = null;
+  renderRail(); renderStage(); renderDetail();
+  if (push) setHash(curTask ? slug(curTask) : "stage-" + stage.split("_")[0]);
+}
+function selectTask(id, push, focus) {
+  const t = byId[id];
+  if (!t) return;
+  curTask = id;
+  curStage = t.stage;
+  renderRail(); renderStage(); renderDetail();
+  if (push) setHash(slug(id));
+  const card = document.querySelector(`.card[data-task="${CSS.escape(id)}"]`);
+  if (card) card.scrollIntoView({ block: "nearest" });
+  if (focus || window.matchMedia("(max-width: 860px)").matches) {
+    $("#detail").focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 860px)").matches) $("#detail").scrollIntoView({ block: "start" });
+  }
+}
+function setHash(h) { if (location.hash.slice(1) !== h) history.replaceState(null, "", "#" + h); }
+function fromHash() {
+  const h = location.hash.slice(1);
+  if (bySlug[h]) { selectTask(bySlug[h].id, false); return; }
+  const m = h.match(/^stage-(\d)$/);
+  const s = m && DATA.stages.find(s => s.id.startsWith(m[1] + "_"));
+  selectStage(s ? s.id : curStage, false);
+}
+window.addEventListener("hashchange", fromHash);
+
+/* ---- search ---- */
+const idx = tasks.map(t => ({ t, hay: (t.name + " " + t.subs.map(s => s.name).join(" ") + " " + (t.role || "")).toLowerCase() }));
+let hits = [], hit = -1;
+function runSearch() {
+  const q = $("#q").value.trim().toLowerCase();
+  const box = $("#results");
+  if (!q) { box.hidden = true; return; }
+  const words = q.split(/\s+/);
+  hits = idx.filter(x => words.every(w => x.hay.includes(w)))
+    .sort((a, b) => (b.t.name.toLowerCase().includes(q) - a.t.name.toLowerCase().includes(q)) || a.t.name.localeCompare(b.t.name))
+    .slice(0, 12).map(x => x.t);
+  hit = hits.length ? 0 : -1;
+  box.innerHTML = hits.length ? hits.map((t, i) => {
+    const sub = t.subs.find(s => words.every(w => s.name.toLowerCase().includes(w)) && !t.name.toLowerCase().includes(q));
+    return `<button data-hit="${i}" class="${i === hit ? "on" : ""}">${esc(t.name)}<small>${esc(stageOf[t.stage]?.label || "")}${sub ? " · checklist: " + esc(sub.name) : ""}</small></button>`;
+  }).join("") : `<div class="none">No task matches “${esc(q)}”.</div>`;
+  box.hidden = false;
+}
+function pick(i) {
+  const t = hits[i]; if (!t) return;
+  $("#results").hidden = true; $("#q").value = "";
+  selectTask(t.id, true, true);
+}
+$("#q").addEventListener("input", runSearch);
+$("#q").addEventListener("keydown", e => {
+  if ($("#results").hidden) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    hit = (hit + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+    $("#results").querySelectorAll("[data-hit]").forEach((b, i) => b.classList.toggle("on", i === hit));
+  } else if (e.key === "Enter") { e.preventDefault(); pick(hit); }
+  else if (e.key === "Escape") { $("#results").hidden = true; }
+});
+$("#results").addEventListener("click", e => { const b = e.target.closest("[data-hit]"); if (b) pick(+b.dataset.hit); });
+document.addEventListener("click", e => { if (!e.target.closest(".search")) $("#results").hidden = true; });
+
+$("#foot").textContent = `${tasks.length} tasks across ${DATA.stages.length} stages. Built from the task templates and the Encompass workflow rules` +
+  (DATA.gen ? ` (rules graph of ${DATA.gen.slice(0, 10)})` : "") + ". Regenerate with python process_map.py.";
+
+/* first view: a stage with tasks and its first task, so the page opens ready to read */
+if (!location.hash) {
+  const first = DATA.stages.find(s => tasksIn(s.id).length > 1) || DATA.stages[0];
+  curStage = first.id;
+  const t = ["kickoff", "followon", "manual"].flatMap(k => tasksIn(first.id).filter(x => x.kind === k))[0];
+  if (t) curTask = t.id;
+  renderRail(); renderStage(); renderDetail();
+} else {
+  fromHash();
+}
+</script>
